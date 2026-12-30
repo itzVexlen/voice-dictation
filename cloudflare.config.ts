@@ -1,0 +1,20 @@
+import { defineConfig } from "cf/config";
+import {
+  everyAppWorker,
+  type EveryAppWorkerManifest,
+} from "@every-app/sdk/cloudflare";
+import * as entrypoint from "./src/entry.worker.ts" with { type: "cf-worker" };
+import config from "./everyapp.config.ts";
+
+// The SDK types a feature as its secrets and settings alone; the reminder
+// email feature lists only a capability.
+const manifest = config as Omit<typeof config, "features"> &
+  Pick<EveryAppWorkerManifest, "features">;
+
+// The Worker is built from everyapp.config.ts. Nothing the Worker imports may
+// be imported here: in dev the Cloudflare Vite plugin hides this file's
+// imports from the Worker.
+export default defineConfig((ctx) => ({
+  // The minute cron marks reminders that came due (src/server/cron.ts).
+  worker: everyAppWorker({ manifest, entrypoint, ctx, crons: ["* * * * *"] }),
+}));
